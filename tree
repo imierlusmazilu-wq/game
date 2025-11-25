@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <title>Tree Ring Game – Jocul inelelor de copac</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #game-container {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 20px;
+      max-width: 750px;
+      width: 100%;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 5px 0;
+      font-size: 1.8rem;
+    }
+
+    h2 {
+      margin: 0 0 15px 0;
+      font-size: 1.1rem;
+      color: #555;
+    }
+
+    #tree-area {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 15px;
+    }
+
+    #treeRings {
+      background: #fafafa;
+      border-radius: 50%;
+    }
+
+    #instruction {
+      font-size: 1rem;
+      line-height: 1.4;
+      margin-bottom: 15px;
+    }
+
+    #buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 15px;
+    }
+
+    .age-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      background: #87d37c;
+      color: #000;
+      transition: transform 0.1s, box-shadow 0.1s, background 0.1s;
+    }
+
+    .age-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+      background: #6dc963;
+    }
+
+    #message {
+      font-size: 1.1rem;
+      font-weight: bold;
+      min-height: 2.5em;
+      white-space: pre-line; /* pentru mesaje pe mai multe rânduri */
+    }
+
+    #newTreeBtn {
+      margin-top: 5px;
+      padding: 8px 18px;
+      border-radius: 20px;
+      border: none;
+      background: #3498db;
+      color: #fff;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    #newTreeBtn:hover {
+      background: #2980b9;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <h1>Tree Ring Game</h1>
+    <h2>Jocul inelelor de copac</h2>
+
+    <div id="tree-area">
+      <svg id="treeRings" width="260" height="260"></svg>
+    </div>
+
+    <div id="instruction">
+      <strong>EN:</strong> Count the rings (black lines) inside the tree trunk.  
+      Do <u>not</u> count the thick outer line. Choose the correct number.<br><br>
+      <strong>RO:</strong> Numără inelele (liniile negre) din interiorul trunchiului.  
+      Nu număra linia groasă de la exterior. Alege numărul corect.<br><br>
+      <strong>TR:</strong> Ağaç gövdesinin içindeki halkaları (siyah çizgileri) say.  
+      Dıştaki kalın çizgiyi sayma. Doğru sayıyı seç.<br><br>
+      <strong>EL:</strong> Μέτρησε τους δακτυλίους (τις μαύρες γραμμές) μέσα στον κορμό.  
+      Μην μετρήσεις την εξωτερική χοντρή γραμμή. Διάλεξε τον σωστό αριθμό.
+    </div>
+
+    <div id="buttons"></div>
+
+    <div id="message"></div>
+
+    <button id="newTreeBtn">Copac nou / New tree / Yeni ağaç / Νέο δέντρο</button>
+  </div>
+
+  <script>
+    const svg = document.getElementById("treeRings");
+    const message = document.getElementById("message");
+    const buttonsContainer = document.getElementById("buttons");
+    const newTreeBtn = document.getElementById("newTreeBtn");
+
+    const MIN_RINGS = 4;
+    const MAX_RINGS = 12;
+    let currentRings = 0;
+
+    // Creează butoane pentru numerele MIN_RINGS–MAX_RINGS
+    function createButtons() {
+      for (let i = MIN_RINGS; i <= MAX_RINGS; i++) {
+        const btn = document.createElement("button");
+        btn.textContent = i;
+        btn.className = "age-btn";
+        btn.addEventListener("click", () => checkAnswer(i));
+        buttonsContainer.appendChild(btn);
+      }
+    }
+
+    // Desenează trunchiul cu un anumit număr de inele
+    function drawTree(rings) {
+      svg.innerHTML = "";
+
+      const cx = 130;
+      const cy = 130;
+
+      // contur exterior gros – bark
+      const outer = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      outer.setAttribute("cx", cx);
+      outer.setAttribute("cy", cy);
+      outer.setAttribute("r", 110);
+      outer.setAttribute("fill", "none");
+      outer.setAttribute("stroke", "#000000");
+      outer.setAttribute("stroke-width", "10");
+      svg.appendChild(outer);
+
+      // inelele: linii negre subțiri, fără umplere
+      const maxInnerRadius = 95;
+      const step = maxInnerRadius / (rings + 1); // +1 pentru a lăsa spațiu până la margine
+
+      for (let i = 1; i <= rings; i++) {
+        const r = i * step;
+
+        const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        ring.setAttribute("cx", cx);
+        ring.setAttribute("cy", cy);
+
+        // ușoară variație a razei pentru un aspect „mai natural”
+        const jitter = (Math.random() - 0.5) * 3; // între -1.5 și 1.5
+        ring.setAttribute("r", r + jitter);
+
+        ring.setAttribute("fill", "none");
+        ring.setAttribute("stroke", "#000000");
+        ring.setAttribute("stroke-width", "2");
+        svg.appendChild(ring);
+      }
+    }
+
+    // Creează un trunchi nou cu număr aleator de inele
+    function newTree() {
+      currentRings = Math.floor(Math.random() * (MAX_RINGS - MIN_RINGS + 1)) + MIN_RINGS;
+      drawTree(currentRings);
+      message.textContent = "";
+    }
+
+    // Verifică răspunsul copilului
+    function checkAnswer(guess) {
+      if (guess === currentRings+1) {
+        message.textContent =
+          "✅ EN: Well done! The tree is " + currentRings + " years old.\n" +
+          "🎉 RO: Felicitări! Copacul are " + currentRings + " ani.\n" +
+          "🌟 TR: Aferin! Ağaç " + currentRings + " yaşında.\n" +
+          "👏 EL: Μπράβο! Το δέντρο είναι " + currentRings + " χρονών.";
+      } else {
+        message.textContent =
+          "❌ EN: Not yet… Try again and count slowly.\n" +
+          "🙈 RO: Încă nu… Mai încearcă și numără încet.\n" +
+          "🤔 TR: Henüz değil… Tekrar dene ve yavaş say.\n" +
+          "🙂 EL: Όχι ακόμα… Δοκίμασε ξανά και μέτρα αργά.";
+      }
+    }
+
+    newTreeBtn.addEventListener("click", newTree);
+
+    // inițializare
+    createButtons();
+    newTree();
+  </script>
+</body>
+</html>
